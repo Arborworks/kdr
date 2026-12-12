@@ -5,6 +5,8 @@ Counts every player's kills and deaths and shows the kill/death ratio. A port of
 [Arbor](https://github.com/Arborworks/arbor), the Minecraft 26.3 mod loader (a `-javaagent`; no game
 files are changed, and removing the mod leaves the world as it was). Built on Arbor's public API only.
 
+![A player's kill counted in the chat: "You now have 1 kills."](docs/media/kdr-kill.png)
+
 ## Commands
 
 | Command | What | Who |
@@ -14,8 +16,16 @@ files are changed, and removing the mod leaves the world as it was). Built on Ar
 | `/kdrtop [n]` | The top `n` (default 5, at most 15) by K/D ratio. | anyone |
 | `/kdrboard` | Toggles the scoreboard sidebar with the top list, until the next restart. | op level 2 |
 
+![/kdr in the chat](docs/media/kdr-kdr.png)
+
+![/kdrtop in the chat](docs/media/kdr-kdrtop.png)
+
+![The /kdrboard sidebar with the top list](docs/media/kdr-sidebar.png)
+
 The ratio is kills divided by deaths; with no deaths it is the kill count. You are told "You now have N
 kills / deaths." when one is counted (`tellPlayers`).
+
+![The death message "You now have 1 deaths." on the death screen](docs/media/kdr-death.png)
 
 ## Config
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: screenshots of the commands, the sidebar and the kill/death messages (`docs/media/`, taken by `scripts/doc-shots-steps.sh`).
 - The killer now comes from `PlayerDeath.killer()` (a player's arrow counts as that player's kill). The death-message
   parser is deleted. A kill needs a killer who is not the victim: self-damage is a death only, as is `/kill`.
 - `/kdr <player>` also finds offline players (and renamed ones) through `Server.playerId`, after the stored names.
