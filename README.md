@@ -52,7 +52,7 @@ is found. The stored data format is unchanged.
 |-----|--------|
 | Killer of a player death (the death message was parsed before) | **Resolved in Arbor 0.4.0:** `PlayerDeath.killer()`; the message parser is gone. |
 | Looking up an offline player by name | **Resolved in Arbor 0.4.0:** `Server.playerId(name)`. |
-| Per-player sidebar (the sidebar is one list for everyone) | Open. |
+| Per-player sidebar | Available: `Player.sidebar()` is a sidebar only that player sees. `/kdrboard` is still a server-wide toggle; a per-player toggle is a possible follow-up. |
 
 ## Build and check
 
