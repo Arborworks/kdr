@@ -208,7 +208,7 @@ public final class Kdr implements ArborMod {
                 col.add(Ui.grid(5, rowCells(i + 1, all.get(i)).toArray(new Node[0])));
             }
         }
-        col.add(Ui.label(all.size() + " players on record. Ratio is kills per death (kills when there are no deaths)."));
+        col.add(Ui.label(all.size() + (all.size() == 1 ? " player" : " players") + " on record. Ratio is kills per death (kills when there are no deaths)."));
         col.add(Ui.row(Ui.button("refresh", "Refresh"), Ui.button("close", "Close")));
         return UiScreen.builder("K/D leaderboard").root(Ui.column(col.toArray(new Node[0]))).build();
     }
