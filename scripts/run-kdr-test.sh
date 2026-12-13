@@ -57,7 +57,7 @@ trap arbor_cleanup EXIT
 
 start_server console.log
 wait_for '1 mod(s) loaded' 60
-wait_for 'loaded: /kdr, /kdrt, /kdrtop, /kdrboard' 60
+wait_for 'loaded: /kdr, /kdrt, /kdrtop, /kdrhelp, /kdrboard' 60
 wait_for 'Done (' 240
 bot KillerBot 70 r1; KP=$!
 bot VictimBot 70 r1; VP=$!
@@ -91,19 +91,23 @@ echo "execute as KillerBot run kdr" >&3
 echo "kdr VictimBot" >&3
 echo "kdr nobody" >&3
 echo "kdrtop" >&3
+echo "kdrhelp" >&3
+echo "execute as KillerBot run kdrtop" >&3
 wait_for 'viewed the top list' 30
 sleep 2
 echo 'tellraw KillerBot "arbor-cue leave"' >&3
 echo 'tellraw VictimBot "arbor-cue leave"' >&3
 wait "$KP" || true; wait "$VP" || true
 cat KillerBot.r1.log
-expect 'You now have 1 kills' KillerBot.r1.log "the killer told"
-expect 'You now have 2 deaths' VictimBot.r1.log "the victim told"
-expect 'KillerBot - Kills: 2, Deaths: 1, K/D Ratio: 2.00' KillerBot.r1.log "/kdr for the player"
-expect 'K/D top' KillerBot.r1.log "the sidebar title"
-expect 'KillerBot 2/1' KillerBot.r1.log "the sidebar line"
+expect 'told KillerBot \(action bar\): Kill: VictimBot \| 1 kill, K/D 1.00' console.log "the killer told (action bar)"
+expect 'You died. 2 deaths, K/D 0.00' VictimBot.r1.log "the victim told"
+expect 'KDR Tracker: kills, deaths' console.log "/kdrhelp"
+expect '/kdrtop \[n\] - the leaderboard' console.log "/kdrhelp lists /kdrtop"
+expect 'KillerBot - Kills: 2, Deaths: 1, K/D Ratio: 2.00 \(#1 of 2\)' KillerBot.r1.log "/kdr for the player"
+expect 'K/D leaderboard' KillerBot.r1.log "the sidebar title"
+expect '1\. KillerBot 2/1' KillerBot.r1.log "the sidebar line"
 expect 'VictimBot - Kills: 0, Deaths: 2, K/D Ratio: 0.00' console.log "/kdr <name>"
-expect 'No record for nobody' console.log "unknown player"
+expect 'No record for nobody: ' console.log "unknown player"
 expect '1\. KillerBot 2.00 \(2 kills, 1 deaths\)' console.log "/kdrtop"
 expect '2\. VictimBot 0.00 \(0 kills, 2 deaths\)' console.log "/kdrtop second"
 stop_server

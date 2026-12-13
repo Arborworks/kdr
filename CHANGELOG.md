@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- UX: `/kdrtop [n]` opens a leaderboard screen (rank, player, kills, deaths, K/D; your own row when outside the
+  list; Refresh and Close) on Arbor 0.7.0 clients, with the chat list as the fallback for vanilla clients and the console.
+- UX: `/kdr` shows your rank ("#1 of 2"), is clickable to the leaderboard, and a missing record explains why. New `/kdrhelp`.
+- UX: kills show on the action bar, deaths in chat, with correct plurals ("1 kill") and the ratio; a 0/0 ratio shows "-".
+- UX: the sidebar is titled "K/D leaderboard" with ranked lines; `/kdrboard` uses the permission node `kdr.board` (default op level 2, as before).
+- `requires-arbor` is now `0.7.0` (screens, rich text, permission nodes). Stored data is unchanged.
+
 - Docs: screenshots of the commands, the sidebar and the kill/death messages (`docs/media/`, taken by `scripts/doc-shots-steps.sh`).
 - The killer now comes from `PlayerDeath.killer()` (a player's arrow counts as that player's kill). The death-message
   parser is deleted. A kill needs a killer who is not the victim: self-damage is a death only, as is `/kill`.

@@ -11,10 +11,11 @@ files are changed, and removing the mod leaves the world as it was). Built on Ar
 
 | Command | What | Who |
 |---------|------|-----|
-| `/kdr` or `/kdrt` | Your kills, deaths and K/D ratio. | players |
+| `/kdr` or `/kdrt` | Your kills, deaths, K/D ratio and rank. | players |
 | `/kdr <player>` | Another player's record, online or not (by name, case-insensitive). | anyone, console too |
-| `/kdrtop [n]` | The top `n` (default 5, at most 15) by K/D ratio. | anyone |
-| `/kdrboard` | Toggles the scoreboard sidebar with the top list, until the next restart. | op level 2 |
+| `/kdrtop [n]` | The leaderboard (default 10, at most 15): a screen for players running Arbor 0.7.0+, the same list in chat for everyone else and the console. The screen has Refresh and Close, and shows your own row when you are not in the top. | anyone |
+| `/kdrhelp` | The commands, as clickable chat lines. | anyone |
+| `/kdrboard` | Toggles the sidebar top list for everyone, until the next restart. Permission node `kdr.board` (default op level 2). | op level 2 |
 
 ![/kdr in the chat](docs/media/kdr-kdr.png)
 
@@ -22,8 +23,10 @@ files are changed, and removing the mod leaves the world as it was). Built on Ar
 
 ![The /kdrboard sidebar with the top list](docs/media/kdr-sidebar.png)
 
-The ratio is kills divided by deaths; with no deaths it is the kill count. You are told "You now have N
-kills / deaths." when one is counted (`tellPlayers`).
+The ratio is kills divided by deaths; with no deaths it is the kill count, and "-" when there is nothing yet.
+With `tellPlayers`, a kill shows on the action bar ("Kill: Name | 3 kills, K/D 1.50") and a death in the
+chat, which the death screen shows ("You died. 2 deaths, K/D 0.50."). The sidebar is "K/D leaderboard", ranked
+lines "1. Name kills/deaths".
 
 ![The death message "You now have 1 deaths." on the death screen](docs/media/kdr-death.png)
 
@@ -66,7 +69,7 @@ is found. The stored data format is unchanged.
 
 ## Build and check
 
-Needs a JDK 25 and a checkout of Arbor 0.4.0 or newer (`requires-arbor=0.4.0`) (`ARBOR_REPO=PATH`, default `../arbor` then `../mc-arbor`).
+Needs a JDK 25 and a checkout of Arbor 0.7.0 or newer (`requires-arbor=0.7.0`) (`ARBOR_REPO=PATH`, default `../arbor` then `../mc-arbor`).
 
 ```sh
 JAVA_HOME=/path/to/jdk-25 ./gradlew jar      # build/libs/kdr.jar
@@ -83,8 +86,8 @@ and `/kdr` finds that offline player through `Server.playerId`, and the counts a
 
 ## Not ported yet
 
-Permission nodes (`kdrt.info`, ...; here only `/kdrboard` needs op), `/kdrt help` and the version info
-page, importing the Spigot plugin's data, per-player sidebar (open API gap), reset command, resetting on a schedule.
+Other permission nodes (`kdrt.info`, ...; here only `/kdrboard` needs op, as `kdr.board`), the version info
+page, tab completion of offline names (`/kdr` takes a free word so offline players work), importing the Spigot plugin's data, per-player sidebar (open API gap), reset command, resetting on a schedule.
 
 ## Install
 
