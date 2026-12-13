@@ -32,7 +32,7 @@ record Tally(String name, int kills, int deaths) {
     }
 
     String ratioText() {
-        return String.format(Locale.ROOT, "%.2f", ratio());
+        return kills == 0 && deaths == 0 ? "-" : String.format(Locale.ROOT, "%.2f", ratio());
     }
 
     String encode() {

@@ -6,7 +6,13 @@ import dev.danielstephenson.arbor.api.CommandSender;
 import dev.danielstephenson.arbor.api.DataStore;
 import dev.danielstephenson.arbor.api.ModContext;
 import dev.danielstephenson.arbor.api.ModLogger;
+import dev.danielstephenson.arbor.api.Node;
 import dev.danielstephenson.arbor.api.Player;
+import dev.danielstephenson.arbor.api.ScreenEvents;
+import dev.danielstephenson.arbor.api.ScreenSession;
+import dev.danielstephenson.arbor.api.Text;
+import dev.danielstephenson.arbor.api.Ui;
+import dev.danielstephenson.arbor.api.UiScreen;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -70,14 +76,15 @@ public final class Kdr implements ArborMod {
             log.info(victim.name() + " died (" + e.damageType() + "): " + e.message() + " -> "
                     + vr.kills() + " kills, " + vr.deaths() + " deaths");
             if (tell) {
-                victim.sendMessage("You now have " + vr.deaths() + " deaths.");
+                // chat, because the death screen shows chat and no action bar
+                tellChat(victim, "You died. " + plural(vr.deaths(), "death") + ", K/D " + vr.ratioText() + ".");
             }
             killer.ifPresent(k -> {
                 Tally kr = get(k.uuid()).orElse(new Tally(k.name(), 0, 0)).named(k.name()).withKill();
                 put(k.uuid(), kr);
                 log.info(k.name() + " killed " + victim.name() + " -> " + kr.kills() + " kills, " + kr.deaths() + " deaths");
                 if (tell) {
-                    k.sendMessage("You now have " + kr.kills() + " kills.");
+                    tellKill(k, kr, "Kill: " + victim.name());
                 }
             });
             refreshSidebar();
@@ -89,7 +96,7 @@ public final class Kdr implements ArborMod {
                 put(k.uuid(), kr);
                 log.info(k.name() + " killed " + e.entity().typeId() + " -> " + kr.kills() + " kills, " + kr.deaths() + " deaths");
                 if (tell) {
-                    k.sendMessage("You now have " + kr.kills() + " kills.");
+                    tellKill(k, kr, "Kill");
                 }
                 refreshSidebar();
             }));
@@ -100,12 +107,13 @@ public final class Kdr implements ArborMod {
             context.commands().command(name).optionalArgument("player", ArgType.WORD).executes(this::stats);
         }
         context.commands().command("kdrtop").optionalArgument("count", ArgType.INTEGER).executes(this::top);
-        context.commands().command("kdrboard").permission(2).executes(sender -> {
+        context.commands().command("kdrhelp").executes(this::help);
+        context.commands().command("kdrboard").permission("kdr.board", 2).executes(sender -> {
             sidebarOn = !sidebarOn;
             refreshSidebar();
-            sender.reply("KDR sidebar " + (sidebarOn ? "on" : "off") + " (until the server restarts; config key 'sidebar' sets the default).");
+            sender.reply("KDR sidebar " + (sidebarOn ? "on" : "off") + " for everyone (until the server restarts; config key 'sidebar' sets the default).");
         });
-        log.info("loaded: /kdr, /kdrt, /kdrtop, /kdrboard (game " + context.gameVersion() + "; mob kills "
+        log.info("loaded: /kdr, /kdrt, /kdrtop, /kdrhelp, /kdrboard (game " + context.gameVersion() + "; mob kills "
                 + (mobKills ? "counted" : "not counted") + "; " + all().size() + " players on record)");
     }
 
@@ -117,7 +125,7 @@ public final class Kdr implements ArborMod {
         if (target == null) {
             Optional<Player> me = sender.player();
             if (me.isEmpty()) {
-                sender.reply("The console has no record. Use /kdr <player>.");
+                sender.reply("The console has no record of its own. Use /kdr <player>, or /kdrtop for the leaderboard.");
                 return;
             }
             r = Optional.of(get(me.get().uuid()).orElse(new Tally(me.get().name(), 0, 0)));
@@ -128,28 +136,121 @@ public final class Kdr implements ArborMod {
                 r = ctx.server().playerId(target).flatMap(this::get);
             }
             if (r.isEmpty()) {
-                sender.reply("No record for " + target + " (they have not joined since the tracker was installed).");
+                sender.reply("No record for " + target + ": they have not joined since the tracker was installed, or the name is misspelled. /kdrtop lists who has one.");
                 return;
             }
         }
         Tally rec = r.get();
-        sender.reply(rec.name() + " - Kills: " + rec.kills() + ", Deaths: " + rec.deaths() + ", K/D Ratio: " + rec.ratioText());
+        List<Tally> ranked = ranked();
+        int rank = 0;
+        for (int i = 0; i < ranked.size(); i++) {
+            if (ranked.get(i).name().equals(rec.name())) {
+                rank = i + 1;
+                break;
+            }
+        }
+        String line = rec.name() + " - Kills: " + rec.kills() + ", Deaths: " + rec.deaths() + ", K/D Ratio: " + rec.ratioText()
+                + (rank > 0 ? " (#" + rank + " of " + ranked.size() + ")" : "");
+        sender.reply(Text.literal(line).color("gold").hover("Click for the leaderboard").runCommand("/kdrtop"));
         log.info(sender.name() + " viewed the record of " + rec.name() + ": " + rec.kills() + "/" + rec.deaths());
     }
 
     private void top(CommandSender sender) {
-        int n = sender.args().has("count") ? Math.max(1, Math.min(15, sender.args().integer("count"))) : 5;
+        int n = sender.args().has("count") ? Math.max(1, Math.min(15, sender.args().integer("count"))) : 10;
         List<Tally> list = ranked();
         if (list.isEmpty()) {
-            sender.reply("Nobody has a record yet.");
+            sender.reply("Nobody has a record yet. Kills and deaths are counted from now on.");
             return;
         }
-        sender.reply("Top " + Math.min(n, list.size()) + " by K/D ratio:");
+        List<Tally> shown = list.subList(0, Math.min(n, list.size()));
+        Optional<Player> me = sender.player();
+        if (me.isPresent()) {
+            ScreenSession screen = me.get().openScreen(leaderboard(shown, list, me.get()), new ScreenEvents() {
+                @Override
+                public void onClick(ScreenSession s, String buttonId) {
+                    if (buttonId.equals("refresh")) {
+                        List<Tally> now = ranked();
+                        s.replace(leaderboard(now.subList(0, Math.min(n, now.size())), now, s.player()));
+                    } else {
+                        s.close();
+                    }
+                }
+            });
+            if (screen.isOpen()) {
+                log.info(sender.name() + " opened the leaderboard screen (" + list.size() + " players)");
+                return;
+            }
+        }
+        // console, a vanilla client, or a screen that could not open: the same list in the chat
+        sender.reply("Top " + shown.size() + " by K/D ratio:");
         int i = 1;
-        for (Tally r : list.subList(0, Math.min(n, list.size()))) {
+        for (Tally r : shown) {
             sender.reply(i++ + ". " + r.name() + " " + r.ratioText() + " (" + r.kills() + " kills, " + r.deaths() + " deaths)");
         }
         log.info(sender.name() + " viewed the top list (" + list.size() + " players)");
+    }
+
+    /** The leaderboard as a server screen: rank, name, kills, deaths, ratio, then the viewer's own row. */
+    private static UiScreen leaderboard(List<Tally> shown, List<Tally> all, Player viewer) {
+        List<Node> cells = new ArrayList<>();
+        for (String h : List.of("#", "Player", "Kills", "Deaths", "K/D")) {
+            cells.add(Ui.label(h));
+        }
+        int rank = 1;
+        for (Tally r : shown) {
+            addRow(cells, rank++, r);
+        }
+        List<Node> col = new ArrayList<>();
+        col.add(Ui.grid(5, cells.toArray(new Node[0])));
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).name().equals(viewer.name()) && i >= shown.size()) {
+                col.add(Ui.label("You:"));
+                col.add(Ui.grid(5, rowCells(i + 1, all.get(i)).toArray(new Node[0])));
+            }
+        }
+        col.add(Ui.label(all.size() + " players on record. Ratio is kills per death (kills when there are no deaths)."));
+        col.add(Ui.row(Ui.button("refresh", "Refresh"), Ui.button("close", "Close")));
+        return UiScreen.builder("K/D leaderboard").root(Ui.column(col.toArray(new Node[0]))).build();
+    }
+
+    private static void addRow(List<Node> cells, int rank, Tally r) {
+        cells.addAll(rowCells(rank, r));
+    }
+
+    private static List<Node> rowCells(int rank, Tally r) {
+        return List.of(Ui.label(String.valueOf(rank)), Ui.label(r.name()), Ui.label(String.valueOf(r.kills())),
+                Ui.label(String.valueOf(r.deaths())), Ui.label(r.ratioText()));
+    }
+
+    private void help(CommandSender sender) {
+        sender.reply(Text.literal("KDR Tracker: kills, deaths and the K/D ratio").color("gold").bold());
+        helpLine(sender, "/kdr", "your record");
+        helpLine(sender, "/kdr <player>", "another player's record, online or not");
+        helpLine(sender, "/kdrtop [n]", "the leaderboard (a screen with Arbor, else chat)");
+        if (sender.hasPermission("kdr.board", 2)) {
+            helpLine(sender, "/kdrboard", "toggle the sidebar top list");
+        }
+    }
+
+    private static void helpLine(CommandSender sender, String command, String what) {
+        sender.reply(Text.literal(command).color("yellow").suggestCommand(command.split(" ")[0]).append(Text.literal(" - " + what).color("gray")));
+    }
+
+    // ---- feedback
+
+    private void tellKill(Player k, Tally kr, String what) {
+        String msg = what + " | " + plural(kr.kills(), "kill") + ", K/D " + kr.ratioText();
+        k.sendActionBar(msg);
+        log.info("told " + k.name() + " (action bar): " + msg);
+    }
+
+    private void tellChat(Player p, String msg) {
+        p.sendMessage(msg);
+        log.info("told " + p.name() + ": " + msg);
+    }
+
+    private static String plural(int n, String word) {
+        return n + " " + word + (n == 1 ? "" : "s");
     }
 
     // ---- sidebar
@@ -161,12 +262,12 @@ public final class Kdr implements ArborMod {
         }
         List<String> lines = new ArrayList<>();
         for (Tally r : ranked().subList(0, Math.min(sidebarSize, ranked().size()))) {
-            lines.add(r.name() + " " + r.kills() + "/" + r.deaths());
+            lines.add((lines.size() + 1) + ". " + r.name() + " " + r.kills() + "/" + r.deaths());
         }
         if (lines.isEmpty()) {
-            lines.add("no records yet");
+            lines.add("no kills yet");
         }
-        ctx.server().sidebar().title("K/D top").lines(lines);
+        ctx.server().sidebar().title("K/D leaderboard").lines(lines);
         log.info("sidebar: " + String.join(", ", lines));
     }
 
