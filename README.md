@@ -15,6 +15,7 @@ files are changed, and removing the mod leaves the world as it was). Built on Ar
 | `/kdr <player>` | Another player's record, online or not (by name, case-insensitive). | anyone, console too |
 | `/kdrtop [n]` | The leaderboard (default 10, at most 15): a screen for players running Arbor 0.7.0+, the same list in chat for everyone else and the console. The screen has Refresh and Close, and shows your own row when you are not in the top. | anyone |
 | `/kdrhelp` | The commands, as clickable chat lines. | anyone |
+| `/kdrholo set` / `/kdrholo remove` | Floats the top list as a hologram where you stand (a vanilla client sees it; it is made of packets, so the world save has nothing of it), updated on every kill and death, kept across restarts. Permission node `kdr.hologram` (default op level 2). | op level 2 |
 | `/kdrboard` | Toggles the sidebar top list for everyone, until the next restart. Permission node `kdr.board` (default op level 2). | op level 2 |
 
 ![/kdr in the chat](docs/media/kdr-kdr.png)
@@ -43,6 +44,10 @@ A kill shows on the action bar (here a mob kill, with `countMobKills=true`: "Kil
 
 ![The action-bar text "Kill | 10 kills, K/D 2.50" above the hotbar, with an advancement toast at the top](docs/media/kdr-kill-actionbar.png)
 
+`/kdrholo set` floats the top list in the world where an operator stands (the names and numbers are made up for the screenshot). A vanilla client sees it; it is made of packets, so the world save holds nothing of it:
+
+![The top list floating in the world: the title K/D leaderboard and five ranked lines such as "1. Wren 18/3" on a dark panel](docs/media/kdr-hologram.png)
+
 `/kdrboard` turns the sidebar on for everyone (here `sidebarSize=6`, so six lines), and says so in the chat:
 
 ![The K/D leaderboard sidebar on the right with six lines such as "1. Wren 18/3", and the chat line "KDR sidebar on for everyone"](docs/media/kdrboard-sidebar.png)
@@ -67,6 +72,7 @@ lines "1. Name kills/deaths".
 | `sidebar` | `false` | Show the top list on the sidebar from the start. |
 | `sidebarSize` | `5` | Lines on the sidebar (1 to 15). |
 | `tellPlayers` | `true` | Send "You now have N kills/deaths." |
+| `hologramSize` | `5` | Lines of the hologram (1 to 10). |
 | `countMobKills` | `false` | Also count mobs a player kills (the Spigot plugin counts players only). |
 
 ## Data

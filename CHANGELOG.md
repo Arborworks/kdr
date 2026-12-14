@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New `/kdrholo set` and `/kdrholo remove` (permission node `kdr.hologram`, default op level 2): the top list floats where the
+  operator stands, as a hologram (Arbor's packet-only text display, so nothing is added to or saved in the world), and updates on
+  every kill and death. The place is kept in kdr's data file and shown again after a restart. Config key `hologramSize` (1-10, default 5).
+  `requires-arbor` is now `0.8.0` (holograms). Stored records are unchanged.
 - UX: `/kdrtop [n]` opens a leaderboard screen (rank, player, kills, deaths, K/D; your own row when outside the
   list; Refresh and Close) on Arbor 0.7.0 clients, with the chat list as the fallback for vanilla clients and the console.
 - UX: `/kdr` shows your rank ("#1 of 2"), is clickable to the leaderboard, and a missing record explains why. New `/kdrhelp`.

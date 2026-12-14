@@ -65,7 +65,11 @@ wait_for 'KillerBot joined the game' 40
 wait_for 'VictimBot joined the game' 40
 echo "gamemode survival KillerBot" >&3
 echo "gamemode survival VictimBot" >&3
+echo "op KillerBot" >&3
 sleep 2
+# the leaderboard hologram: set where KillerBot stands (packets only), then it follows the deaths below
+echo "execute as KillerBot run kdrholo set" >&3
+wait_for 'hologram shown at minecraft:overworld' 30
 echo "damage VictimBot 1000 minecraft:player_attack by KillerBot" >&3
 wait_for 'KillerBot killed VictimBot -> 1 kills, 0 deaths' 30
 wait_for 'VictimBot died (.*): VictimBot was slain by KillerBot -> 0 kills, 1 deaths' 30
@@ -84,6 +88,8 @@ sleep 4
 echo "damage KillerBot 1000 minecraft:player_attack by KillerBot" >&3
 wait_for 'KillerBot died .*-> 2 kills, 1 deaths' 30
 sleep 1
+echo "execute if entity @e[type=minecraft:text_display]" >&3
+wait_for 'Test failed' 30
 [ "$(grep -c 'killed KillerBot' console.log)" = 0 ] || { echo "self-damage was credited as a kill" >&2; exit 1; }
 echo 'tellraw KillerBot "arbor-cue respawn"' >&3
 sleep 4
@@ -95,12 +101,23 @@ echo "kdrhelp" >&3
 echo "execute as KillerBot run kdrtop" >&3
 wait_for 'viewed the top list' 30
 sleep 2
+echo "execute as KillerBot run kdrholo remove" >&3
+wait_for 'hologram removed by KillerBot' 30
+sleep 2
+echo "execute as KillerBot run kdrholo set" >&3
+wait_for 'hologram set at .* by KillerBot' 30
+sleep 2
 echo 'tellraw KillerBot "arbor-cue leave"' >&3
 echo 'tellraw VictimBot "arbor-cue leave"' >&3
 wait "$KP" || true; wait "$VP" || true
 cat KillerBot.r1.log
 expect 'told KillerBot \(action bar\): Kill: VictimBot \| 1 kill, K/D 1.00' console.log "the killer told (action bar)"
 expect 'You died. 2 deaths, K/D 0.00' VictimBot.r1.log "the victim told"
+expect 'bot: hologram [0-9]* added at' KillerBot.r1.log "the hologram reached the killer's client"
+expect 'bot: hologram [0-9]* added at' VictimBot.r1.log "the hologram reached the other player's client"
+expect 'bot: hologram [0-9]* data: .*K/D leaderboard' KillerBot.r1.log "the hologram's title"
+expect 'bot: hologram [0-9]* data: .*1\. .*KillerBot.*2/1' KillerBot.r1.log "the hologram updated to the final standing"
+expect 'bot: hologram [0-9]* removed' KillerBot.r1.log "/kdrholo remove took it away"
 expect 'KDR Tracker: kills, deaths' console.log "/kdrhelp"
 expect '/kdrtop \[n\] - the leaderboard' console.log "/kdrhelp lists /kdrtop"
 expect 'KillerBot - Kills: 2, Deaths: 1, K/D Ratio: 2.00 \(#1 of 2\)' KillerBot.r1.log "/kdr for the player"
@@ -111,6 +128,7 @@ expect 'No record for nobody: ' console.log "unknown player"
 expect '1\. KillerBot 2.00 \(2 kills, 1 deaths\)' console.log "/kdrtop"
 expect '2\. VictimBot 0.00 \(0 kills, 2 deaths\)' console.log "/kdrtop second"
 stop_server
+python3 -I "$ARBOR_REPO/scripts/check-world-clean.py" world || { echo "the saved world holds a hologram" >&2; exit 1; }
 grep -E 'arbor|\[kdr' console.log | grep -v hooked | tail -25
 find arbor-data -type f
 ls arbor-data/kdr | grep -qv tmp || { echo "no side file" >&2; exit 1; }
@@ -131,5 +149,10 @@ wait_for 'OldVictim - Kills: 0, Deaths: 2' 30
 expect 'OldVictim - Kills: 0, Deaths: 2, K/D Ratio: 0.00' console2.log "/kdr on an offline player (found by Server.playerId, any case)"
 expect 'KillerBot - Kills: 2, Deaths: 1, K/D Ratio: 2.00' console2.log "counts after the restart"
 expect '2 players on record' console2.log "records loaded"
+# the hologram place was kept in the mod's data file and is shown again after the restart; still nothing in the level
+expect 'hologram shown at minecraft:overworld' console2.log "the hologram came back after the restart"
+echo "execute if entity @e[type=minecraft:text_display]" >&3
+wait_for 'Test failed' 30
 stop_server
+python3 -I "$ARBOR_REPO/scripts/check-world-clean.py" world || { echo "the saved world holds a hologram after the restart" >&2; exit 1; }
 trap - EXIT
