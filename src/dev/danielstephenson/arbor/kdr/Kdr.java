@@ -4,6 +4,8 @@ import dev.danielstephenson.arbor.api.ArgType;
 import dev.danielstephenson.arbor.api.ArborMod;
 import dev.danielstephenson.arbor.api.CommandSender;
 import dev.danielstephenson.arbor.api.DataStore;
+import dev.danielstephenson.arbor.api.Hologram;
+import dev.danielstephenson.arbor.api.Location;
 import dev.danielstephenson.arbor.api.ModContext;
 import dev.danielstephenson.arbor.api.ModLogger;
 import dev.danielstephenson.arbor.api.Node;
@@ -36,6 +38,7 @@ import java.util.UUID;
  */
 public final class Kdr implements ArborMod {
     static final String PREFIX = "p.";
+    static final String HOLOGRAM_KEY = "hologram";
 
     private ModContext ctx;
     private ModLogger log;
@@ -44,6 +47,10 @@ public final class Kdr implements ArborMod {
     private int sidebarSize;
     private boolean tell;
     private boolean mobKills;
+    private int hologramSize;
+    /** Where the leaderboard hologram floats (null: none); kept in the data file under {@link #HOLOGRAM_KEY}. */
+    private Location hologramAt;
+    private Hologram hologram;
 
     @Override
     public String id() {
@@ -59,13 +66,15 @@ public final class Kdr implements ArborMod {
         sidebarSize = Math.max(1, Math.min(15, context.config().getInt("sidebarSize", 5)));
         tell = context.config().getBoolean("tellPlayers", true);
         mobKills = context.config().getBoolean("countMobKills", false);
+        hologramSize = Math.max(1, Math.min(10, context.config().getInt("hologramSize", 5)));
+        hologramAt = data.get(HOLOGRAM_KEY).flatMap(Kdr::decodeLocation).orElse(null);
 
         context.events().onPlayerJoin(p -> {
             Tally r = get(p.uuid()).orElse(new Tally(p.name(), 0, 0));
             if (!r.name().equals(p.name()) || get(p.uuid()).isEmpty()) {
                 put(p.uuid(), r.named(p.name()));
             }
-            refreshSidebar();
+            refreshBoards();
         });
         context.events().onPlayerDeath(e -> {
             Player victim = e.player();
@@ -87,7 +96,7 @@ public final class Kdr implements ArborMod {
                     tellKill(k, kr, "Kill: " + victim.name());
                 }
             });
-            refreshSidebar();
+            refreshBoards();
         });
         if (mobKills) {
             // players never reach onEntityDeath, so this is mobs only
@@ -98,10 +107,10 @@ public final class Kdr implements ArborMod {
                 if (tell) {
                     tellKill(k, kr, "Kill");
                 }
-                refreshSidebar();
+                refreshBoards();
             }));
         }
-        context.events().onServerStarted(s -> refreshSidebar());
+        context.events().onServerStarted(s -> refreshBoards());
 
         for (String name : List.of("kdr", "kdrt")) {
             context.commands().command(name).optionalArgument("player", ArgType.WORD).executes(this::stats);
@@ -110,10 +119,14 @@ public final class Kdr implements ArborMod {
         context.commands().command("kdrhelp").executes(this::help);
         context.commands().command("kdrboard").permission("kdr.board", 2).executes(sender -> {
             sidebarOn = !sidebarOn;
-            refreshSidebar();
+            refreshBoards();
             sender.reply("KDR sidebar " + (sidebarOn ? "on" : "off") + " for everyone (until the server restarts; config key 'sidebar' sets the default).");
         });
-        log.info("loaded: /kdr, /kdrt, /kdrtop, /kdrhelp, /kdrboard (game " + context.gameVersion() + "; mob kills "
+        context.commands().command("kdrholo").permission("kdr.hologram", 2)
+                .literal("set", c -> c.executes(this::hologramSet))
+                .literal("remove", c -> c.executes(this::hologramRemove))
+                .executes(sender -> sender.reply("Usage: /kdrholo set (floating top list where you stand) or /kdrholo remove"));
+        log.info("loaded: /kdr, /kdrt, /kdrtop, /kdrhelp, /kdrboard, /kdrholo (game " + context.gameVersion() + "; mob kills "
                 + (mobKills ? "counted" : "not counted") + "; " + all().size() + " players on record)");
     }
 
@@ -255,6 +268,94 @@ public final class Kdr implements ArborMod {
 
     private static String plural(int n, String word) {
         return n + " " + word + (n == 1 ? "" : "s");
+    }
+
+    // ---- hologram: the top list as floating text (packets only, nothing saved in the world)
+
+    private void hologramSet(CommandSender sender) {
+        Optional<Player> me = sender.player();
+        if (me.isEmpty()) {
+            sender.reply("Stand where the list should float and run /kdrholo set as a player.");
+            return;
+        }
+        Location at = me.get().location();
+        hologramAt = new Location(at.dimension(), at.x(), at.y() + 2, at.z(), 0f, 0f);
+        data.set(HOLOGRAM_KEY, encodeLocation(hologramAt));
+        removeHologram();
+        refreshHologram();
+        sender.reply(hologram != null ? "The leaderboard now floats here." : "Could not show the hologram (see the log).");
+        log.info("hologram set at " + encodeLocation(hologramAt) + " by " + sender.name());
+    }
+
+    private void hologramRemove(CommandSender sender) {
+        hologramAt = null;
+        data.remove(HOLOGRAM_KEY);
+        removeHologram();
+        sender.reply("The leaderboard hologram is gone.");
+        log.info("hologram removed by " + sender.name());
+    }
+
+    private void removeHologram() {
+        if (hologram != null) {
+            hologram.remove();
+            hologram = null;
+        }
+    }
+
+    private void refreshBoards() {
+        refreshSidebar();
+        refreshHologram();
+    }
+
+    private void refreshHologram() {
+        if (hologramAt == null) {
+            return;
+        }
+        Text text = hologramText();
+        try {
+            if (hologram == null || hologram.removed()) {
+                hologram = ctx.server().holograms().create(hologramAt, text).background(0x90000000).shadow(true);
+                log.info("hologram shown at " + encodeLocation(hologramAt));
+            } else {
+                hologram.setText(text);
+            }
+        } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException e) {
+            // an old Arbor, a dimension that no longer exists, or the server not started yet: the next refresh tries again
+            hologram = null;
+            log.warn("hologram not shown: " + e.getMessage());
+        }
+    }
+
+    private Text hologramText() {
+        Text text = Text.literal("K/D leaderboard").color("gold").bold();
+        List<Tally> list = ranked();
+        if (list.isEmpty()) {
+            return text.append(Text.literal("\nno kills yet").color("gray"));
+        }
+        int i = 1;
+        for (Tally r : list.subList(0, Math.min(hologramSize, list.size()))) {
+            text = text.append(Text.literal("\n" + i + ". ").color("yellow"))
+                    .append(Text.literal(r.name() + " " + r.kills() + "/" + r.deaths()).color("white"));
+            i++;
+        }
+        return text;
+    }
+
+    static String encodeLocation(Location l) {
+        return l.dimension() + "|" + l.x() + "|" + l.y() + "|" + l.z();
+    }
+
+    static Optional<Location> decodeLocation(String s) {
+        String[] f = s.split("\\|");
+        if (f.length != 4) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new Location(f[0], Double.parseDouble(f[1]), Double.parseDouble(f[2]),
+                    Double.parseDouble(f[3]), 0f, 0f));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
     }
 
     // ---- sidebar
