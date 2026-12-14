@@ -156,7 +156,11 @@ public final class Kdr implements ArborMod {
     }
 
     private void top(CommandSender sender) {
-        int n = sender.args().has("count") ? Math.max(1, Math.min(15, sender.args().integer("count"))) : 10;
+        int asked = sender.args().has("count") ? sender.args().integer("count") : 10;
+        int n = Math.max(1, Math.min(15, asked));
+        if (n != asked) {
+            sender.reply("The list shows 1 to 15 players; showing " + n + ".");
+        }
         List<Tally> list = ranked();
         if (list.isEmpty()) {
             sender.reply("Nobody has a record yet. Kills and deaths are counted from now on.");
@@ -204,7 +208,7 @@ public final class Kdr implements ArborMod {
         col.add(Ui.grid(5, cells.toArray(new Node[0])));
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i).name().equals(viewer.name()) && i >= shown.size()) {
-                col.add(Ui.label("You:"));
+                col.add(Ui.label("Your rank (outside the list above):"));
                 col.add(Ui.grid(5, rowCells(i + 1, all.get(i)).toArray(new Node[0])));
             }
         }
@@ -224,7 +228,7 @@ public final class Kdr implements ArborMod {
 
     private void help(CommandSender sender) {
         sender.reply(Text.literal("KDR Tracker: kills, deaths and the K/D ratio").color("gold").bold());
-        helpLine(sender, "/kdr", "your record");
+        helpLine(sender, "/kdr", "your record (/kdrt is the short form)");
         helpLine(sender, "/kdr <player>", "another player's record, online or not");
         helpLine(sender, "/kdrtop [n]", "the leaderboard (a screen with Arbor, else chat)");
         if (sender.hasPermission("kdr.board", 2)) {
