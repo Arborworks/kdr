@@ -115,7 +115,7 @@ and `/kdr` finds that offline player through `Server.playerId`, and the counts a
 ## Not ported yet
 
 Other permission nodes (`kdrt.info`, ...; here only `/kdrboard` needs op, as `kdr.board`), the version info
-page, tab completion of offline names (`/kdr` takes a free word so offline players work), importing the Spigot plugin's data, per-player sidebar (open API gap), reset command, resetting on a schedule.
+page, tab completion of offline names (`/kdr` takes a free word so offline players work), importing the Spigot plugin's data, a per-player sidebar toggle (the per-player sidebar itself exists), reset command, resetting on a schedule.
 
 ## Install
 
