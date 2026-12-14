@@ -23,6 +23,34 @@ files are changed, and removing the mod leaves the world as it was). Built on Ar
 
 ![The /kdrboard sidebar with the top list](docs/media/kdr-sidebar.png)
 
+### Newer screens, from the real client
+
+These were taken with eight example records in the data file (the names Wren, Thistle, Marisol, Otto, Sparky, Lantern and Anvil are made up for the screenshot; ArborDev is the test player).
+
+`/kdrtop` on a client with Arbor opens the leaderboard screen, a table ranked by K/D with Refresh and Close. A summary line under it counts the players on record:
+
+![The K/D leaderboard screen: columns #, Player, Kills, Deaths and K/D for eight players ranked by ratio, the line "8 players on record", and the buttons Refresh and Close](docs/media/kdrtop-screen.png)
+
+`/kdr` answers with the player's record and rank:
+
+![The chat line "ArborDev - Kills: 10, Deaths: 4, K/D Ratio: 2.50 (#3 of 8)"](docs/media/kdr-stats-ranked.png)
+
+`/kdrhelp` lists the commands as clickable chat lines:
+
+![/kdrhelp in the chat: "KDR Tracker: kills, deaths and the K/D ratio" followed by /kdr, /kdr <player>, /kdrtop [n] and /kdrboard with a short description each](docs/media/kdrhelp-chat.png)
+
+A kill shows on the action bar (here a mob kill, with `countMobKills=true`: "Kill | 10 kills, K/D 2.50"; the toast is the game's own advancement):
+
+![The action-bar text "Kill | 10 kills, K/D 2.50" above the hotbar, with an advancement toast at the top](docs/media/kdr-kill-actionbar.png)
+
+`/kdrboard` turns the sidebar on for everyone (here `sidebarSize=6`, so six lines), and says so in the chat:
+
+![The K/D leaderboard sidebar on the right with six lines such as "1. Wren 18/3", and the chat line "KDR sidebar on for everyone"](docs/media/kdrboard-sidebar.png)
+
+On the death screen the sidebar stays and the chat carries the death line ("You died. 5 deaths, K/D 2.00."); the death was caused by a slime that wandered into the test player:
+
+![The death screen "You Died!" with the sidebar on the right and the chat line "You died. 5 deaths, K/D 2.00."](docs/media/kdr-death-screen-sidebar.png)
+
 The ratio is kills divided by deaths; with no deaths it is the kill count, and "-" when there is nothing yet.
 With `tellPlayers`, a kill shows on the action bar ("Kill: Name | 3 kills, K/D 1.50") and a death in the
 chat, which the death screen shows ("You died. 2 deaths, K/D 0.50."). The sidebar is "K/D leaderboard", ranked
