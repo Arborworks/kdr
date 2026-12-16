@@ -229,12 +229,9 @@ public final class Kdr implements ArborMod {
         List<Node> col = new ArrayList<>();
         col.add(Ui.grid(5, cells.toArray(new Node[0])));
         int mine = rankOf(viewer.uuid()) - 1;
-        for (int i = mine; i >= 0 && i < all.size(); i++) {
-            if (i >= shown.size()) {
-                col.add(Ui.label("Your rank (outside the list above):"));
-                col.add(Ui.grid(5, rowCells(i + 1, all.get(i)).toArray(new Node[0])));
-            }
-            break;
+        if (mine >= shown.size() && mine < all.size()) {
+            col.add(Ui.label("Your rank (outside the list above):"));
+            col.add(Ui.grid(5, rowCells(mine + 1, all.get(mine)).toArray(new Node[0])));
         }
         col.add(Ui.label(all.size() + (all.size() == 1 ? " player" : " players") + " on record. Ratio is kills per death (kills when there are no deaths)."));
         col.add(Ui.row(Ui.button("refresh", "Refresh"), Ui.button("close", "Close")));

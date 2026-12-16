@@ -6,7 +6,7 @@
   before, a crash between the two writes could count a death with no kill.
 - Fixed: the rank in `/kdr` and the "your row" in the leaderboard screen are found by player id, not by name (two records with the
   same name, after a rename, could show the wrong rank). `/kdr <name>` asks the server's user cache first, so a new name wins over a stale stored one.
-- Docs: `/kdrhelp` lists itself and `/kdrholo`; the README's screenshot captions and the `tellPlayers` row match the real messages;
+- Docs: `/kdrhelp` lists itself and `/kdrholo`; the README's `tellPlayers` row matches the real messages, and its old screenshots are marked as old;
   the build note says Arbor 0.8.0.
 
 ## 0.2.0 (2026-12-15)

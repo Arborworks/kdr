@@ -5,7 +5,9 @@ Counts every player's kills and deaths and shows the kill/death ratio. A port of
 [Arbor](https://github.com/Arborworks/arbor), the Minecraft 26.3 mod loader (a `-javaagent`; no game
 files are changed, and removing the mod leaves the world as it was). Built on Arbor's public API only.
 
-![A player's kill counted in the chat: "Kill | 1 kill, K/D 1.00".](docs/media/kdr-kill.png)
+![A player's kill counted in the chat: "You now have 1 kills."](docs/media/kdr-kill.png)
+
+*Both screenshots are from an early version; today's messages are listed under the commands below.*
 
 ## Commands
 
@@ -61,7 +63,7 @@ With `tellPlayers`, a kill shows on the action bar ("Kill: Name | 3 kills, K/D 1
 chat, which the death screen shows ("You died. 2 deaths, K/D 0.50."). The sidebar is "K/D leaderboard", ranked
 lines "1. Name kills/deaths".
 
-![The death message "You died. 1 death, K/D 0.00." on the death screen](docs/media/kdr-death.png)
+![The death message "You now have 1 deaths." on the death screen](docs/media/kdr-death.png)
 
 ## Config
 
