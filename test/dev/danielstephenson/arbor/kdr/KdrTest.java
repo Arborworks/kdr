@@ -72,6 +72,35 @@ public final class KdrTest {
         onDeath.accept(new PlayerDeath(player(eve, "Eve"), "x", "minecraft:generic", Optional.of(player(bob, "Bob"))));
         check(s.values.get("p." + bob).startsWith("Bob|" + Integer.MAX_VALUE + "|"), "a full counter stays full: " + s.values.get("p." + bob));
 
+        // a kill and the victim's death are one write, so a crash or a failed save keeps both or neither
+        s = load();
+        onDeath.accept(new PlayerDeath(player(bob, "Bob"), "x", "minecraft:generic", Optional.of(player(eve, "Eve"))));
+        check(s.writes == 1, "a death with a killer is saved in one write: " + s.writes);
+        s = load();
+        s.failWriteIn = 1;
+        try {
+            onDeath.accept(new PlayerDeath(player(bob, "Bob"), "x", "minecraft:generic", Optional.of(player(eve, "Eve"))));
+        } catch (RuntimeException expected) {
+            // the failed save throws; nothing may have changed
+        }
+        check(s.values.isEmpty(), "a failed save counts neither the death nor the kill: " + s.values);
+
+        // self-damage is a death only; a killer with a damaged record does not stop the victim's death
+        s = load();
+        onDeath.accept(new PlayerDeath(player(bob, "Bob"), "x", "minecraft:generic", Optional.of(player(bob, "Bob"))));
+        check("Bob|0|1".equals(s.values.get("p." + bob)), "self-damage is a death, no kill: " + s.values.get("p." + bob));
+        s = load();
+        s.values.put("p." + eve, "Eve|bad");
+        onDeath.accept(new PlayerDeath(player(bob, "Bob"), "x", "minecraft:generic", Optional.of(player(eve, "Eve"))));
+        check("Bob|0|1".equals(s.values.get("p." + bob)) && "Eve|bad".equals(s.values.get("p." + eve)),
+                "the victim's death is counted when the killer's record is damaged: " + s.values);
+
+        // a renamed player keeps the record, under the new name
+        s = load();
+        s.values.put("p." + bob, "OldBob|3|1");
+        onJoin.accept(player(bob, "Bob"));
+        check("Bob|3|1".equals(s.values.get("p." + bob)), "a join stores the new name: " + s.values.get("p." + bob));
+
         if (failures > 0) {
             System.out.println(failures + " failure(s)");
             System.exit(1);

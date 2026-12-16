@@ -5,7 +5,7 @@ Counts every player's kills and deaths and shows the kill/death ratio. A port of
 [Arbor](https://github.com/Arborworks/arbor), the Minecraft 26.3 mod loader (a `-javaagent`; no game
 files are changed, and removing the mod leaves the world as it was). Built on Arbor's public API only.
 
-![A player's kill counted in the chat: "You now have 1 kills."](docs/media/kdr-kill.png)
+![A player's kill counted in the chat: "Kill | 1 kill, K/D 1.00".](docs/media/kdr-kill.png)
 
 ## Commands
 
@@ -61,7 +61,7 @@ With `tellPlayers`, a kill shows on the action bar ("Kill: Name | 3 kills, K/D 1
 chat, which the death screen shows ("You died. 2 deaths, K/D 0.50."). The sidebar is "K/D leaderboard", ranked
 lines "1. Name kills/deaths".
 
-![The death message "You now have 1 deaths." on the death screen](docs/media/kdr-death.png)
+![The death message "You died. 1 death, K/D 0.00." on the death screen](docs/media/kdr-death.png)
 
 ## Config
 
@@ -71,7 +71,7 @@ lines "1. Name kills/deaths".
 |-----|---------|------|
 | `sidebar` | `false` | Show the top list on the sidebar from the start. |
 | `sidebarSize` | `5` | Lines on the sidebar (1 to 15). |
-| `tellPlayers` | `true` | Send "You now have N kills/deaths." |
+| `tellPlayers` | `true` | Tell players their kills (action bar) and deaths (chat) with the K/D ratio. |
 | `hologramSize` | `5` | Lines of the hologram (1 to 10). |
 | `countMobKills` | `false` | Also count mobs a player kills (the Spigot plugin counts players only). |
 
@@ -103,7 +103,7 @@ is found. The stored data format is unchanged.
 
 ## Build and check
 
-Needs a JDK 25 and a checkout of Arbor 0.7.0 or newer (`requires-arbor=0.7.0`) (`ARBOR_REPO=PATH`, default `../arbor` then `../mc-arbor`).
+Needs a JDK 25 and a checkout of Arbor 0.8.0 or newer (`requires-arbor=0.8.0`) (`ARBOR_REPO=PATH`, default `../arbor` then `../mc-arbor`).
 
 ```sh
 JAVA_HOME=/path/to/jdk-25 ./gradlew jar      # build/libs/kdr.jar
