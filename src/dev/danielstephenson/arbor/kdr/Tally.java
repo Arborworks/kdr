@@ -15,11 +15,11 @@ record Tally(String name, int kills, int deaths) {
     }
 
     Tally withKill() {
-        return new Tally(name, kills + 1, deaths);
+        return new Tally(name, kills == Integer.MAX_VALUE ? kills : kills + 1, deaths);
     }
 
     Tally withDeath() {
-        return new Tally(name, kills, deaths + 1);
+        return new Tally(name, kills, deaths == Integer.MAX_VALUE ? deaths : deaths + 1);
     }
 
     Tally named(String newName) {
