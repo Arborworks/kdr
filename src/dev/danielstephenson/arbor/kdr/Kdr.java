@@ -71,7 +71,7 @@ public final class Kdr implements ArborMod {
 
         context.events().onPlayerJoin(p -> {
             Tally r = get(p.uuid()).orElse(new Tally(p.name(), 0, 0));
-            if (!r.name().equals(p.name()) || get(p.uuid()).isEmpty()) {
+            if (!damaged(p.uuid()) && (!r.name().equals(p.name()) || get(p.uuid()).isEmpty())) {
                 put(p.uuid(), r.named(p.name()));
             }
             refreshBoards();
@@ -80,8 +80,8 @@ public final class Kdr implements ArborMod {
             Player victim = e.player();
             // a kill needs a killer who is not the victim (a player who damages themselves is their own killer)
             Optional<Player> killer = e.killer().filter(k -> !k.uuid().equals(victim.uuid()));
-            put(victim.uuid(), get(victim.uuid()).orElse(new Tally(victim.name(), 0, 0)).named(victim.name()).withDeath());
-            Tally vr = get(victim.uuid()).orElseThrow();
+            Tally vr = get(victim.uuid()).orElse(new Tally(victim.name(), 0, 0)).named(victim.name()).withDeath();
+            put(victim.uuid(), vr);
             log.info(victim.name() + " died (" + e.damageType() + "): " + e.message() + " -> "
                     + vr.kills() + " kills, " + vr.deaths() + " deaths");
             if (tell) {
@@ -396,7 +396,16 @@ public final class Kdr implements ArborMod {
         });
     }
 
+    /** True when a record is stored for the player but does not parse: it is kept for a person to repair. */
+    private boolean damaged(UUID id) {
+        return data.get(PREFIX + id).filter(v -> Tally.decode(v).isEmpty()).isPresent();
+    }
+
     private void put(UUID id, Tally r) {
+        if (damaged(id)) {
+            log.warn("record of " + id + " is damaged; not replaced, this change was not counted");
+            return;
+        }
         data.set(PREFIX + id, r.encode());
     }
 

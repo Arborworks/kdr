@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-12-15)
+
+- Fixed: a damaged record is left as it is on join, death and kill (it was overwritten before), and the counters stop at the maximum
+  instead of wrapping to 0.
 - New `/kdrholo set` and `/kdrholo remove` (permission node `kdr.hologram`, default op level 2): the top list floats where the
   operator stands, as a hologram (Arbor's packet-only text display, so nothing is added to or saved in the world), and updates on
   every kill and death. The place is kept in kdr's data file and shown again after a restart. Config key `hologramSize` (1-10, default 5).
