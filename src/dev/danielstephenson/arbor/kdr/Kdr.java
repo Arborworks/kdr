@@ -217,7 +217,7 @@ public final class Kdr implements ArborMod {
     }
 
     /** The leaderboard as a server screen: rank, name, kills, deaths, ratio, then the viewer's own row. */
-    private static UiScreen leaderboard(List<Tally> shown, List<Tally> all, Player viewer) {
+    private UiScreen leaderboard(List<Tally> shown, List<Tally> all, Player viewer) {
         List<Node> cells = new ArrayList<>();
         for (String h : List.of("#", "Player", "Kills", "Deaths", "K/D")) {
             cells.add(Ui.label(h));
