@@ -7,6 +7,8 @@ files are changed, and removing the mod leaves the world as it was). Built on Ar
 
 ![A player's kill counted in the chat: "You now have 1 kills."](docs/media/kdr-kill.png)
 
+*Both screenshots are from an early version; today's messages are listed under the commands below.*
+
 ## Commands
 
 | Command | What | Who |
@@ -71,7 +73,7 @@ lines "1. Name kills/deaths".
 |-----|---------|------|
 | `sidebar` | `false` | Show the top list on the sidebar from the start. |
 | `sidebarSize` | `5` | Lines on the sidebar (1 to 15). |
-| `tellPlayers` | `true` | Send "You now have N kills/deaths." |
+| `tellPlayers` | `true` | Tell players their kills (action bar) and deaths (chat) with the K/D ratio. |
 | `hologramSize` | `5` | Lines of the hologram (1 to 10). |
 | `countMobKills` | `false` | Also count mobs a player kills (the Spigot plugin counts players only). |
 
@@ -103,7 +105,7 @@ is found. The stored data format is unchanged.
 
 ## Build and check
 
-Needs a JDK 25 and a checkout of Arbor 0.7.0 or newer (`requires-arbor=0.7.0`) (`ARBOR_REPO=PATH`, default `../arbor` then `../mc-arbor`).
+Needs a JDK 25 and a checkout of Arbor 0.8.0 or newer (`requires-arbor=0.8.0`) (`ARBOR_REPO=PATH`, default `../arbor` then `../mc-arbor`).
 
 ```sh
 JAVA_HOME=/path/to/jdk-25 ./gradlew jar      # build/libs/kdr.jar

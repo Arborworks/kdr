@@ -17,6 +17,7 @@ import dev.danielstephenson.arbor.api.Ui;
 import dev.danielstephenson.arbor.api.UiScreen;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -81,21 +82,27 @@ public final class Kdr implements ArborMod {
             // a kill needs a killer who is not the victim (a player who damages themselves is their own killer)
             Optional<Player> killer = e.killer().filter(k -> !k.uuid().equals(victim.uuid()));
             Tally vr = get(victim.uuid()).orElse(new Tally(victim.name(), 0, 0)).named(victim.name()).withDeath();
-            put(victim.uuid(), vr);
+            Tally kr = killer.map(k -> get(k.uuid()).orElse(new Tally(k.name(), 0, 0)).named(k.name()).withKill()).orElse(null);
+            // the death and the kill are saved in one write: a crash keeps both or neither, never one without the other
+            Map<String, String> changes = new LinkedHashMap<>();
+            addChange(changes, victim.uuid(), vr);
+            if (kr != null) {
+                addChange(changes, killer.get().uuid(), kr);
+            }
+            save(changes);
             log.info(victim.name() + " died (" + e.damageType() + "): " + e.message() + " -> "
                     + vr.kills() + " kills, " + vr.deaths() + " deaths");
             if (tell) {
                 // chat, because the death screen shows chat and no action bar
                 tellChat(victim, "You died. " + plural(vr.deaths(), "death") + ", K/D " + vr.ratioText() + ".");
             }
-            killer.ifPresent(k -> {
-                Tally kr = get(k.uuid()).orElse(new Tally(k.name(), 0, 0)).named(k.name()).withKill();
-                put(k.uuid(), kr);
+            if (kr != null) {
+                Player k = killer.get();
                 log.info(k.name() + " killed " + victim.name() + " -> " + kr.kills() + " kills, " + kr.deaths() + " deaths");
                 if (tell) {
                     tellKill(k, kr, "Kill: " + victim.name());
                 }
-            });
+            }
             refreshBoards();
         });
         if (mobKills) {
@@ -135,18 +142,26 @@ public final class Kdr implements ArborMod {
     private void stats(CommandSender sender) {
         String target = sender.args().has("player") ? sender.args().string("player") : null;
         Optional<Tally> r;
+        UUID id = null;
         if (target == null) {
             Optional<Player> me = sender.player();
             if (me.isEmpty()) {
                 sender.reply("The console has no record of its own. Use /kdr <player>, or /kdrtop for the leaderboard.");
                 return;
             }
-            r = Optional.of(get(me.get().uuid()).orElse(new Tally(me.get().name(), 0, 0)));
+            id = me.get().uuid();
+            r = Optional.of(get(id).orElse(new Tally(me.get().name(), 0, 0)));
         } else {
-            r = all().values().stream().filter(x -> x.name().equalsIgnoreCase(target)).findFirst();
-            if (r.isEmpty()) {
-                // a stored name can be out of date (renamed player): ask the server's user cache for the id
-                r = ctx.server().playerId(target).flatMap(this::get);
+            // the server's user cache knows the current name; a stored name can be out of date (renamed player),
+            // so the cache is asked first and the stored names only after it
+            id = ctx.server().playerId(target).filter(u -> get(u).isPresent()).orElse(null);
+            if (id != null) {
+                r = get(id);
+            } else {
+                Optional<Map.Entry<UUID, Tally>> byName = all().entrySet().stream()
+                        .filter(x -> x.getValue().name().equalsIgnoreCase(target)).findFirst();
+                id = byName.map(Map.Entry::getKey).orElse(null);
+                r = byName.map(Map.Entry::getValue);
             }
             if (r.isEmpty()) {
                 sender.reply("No record for " + target + ": they have not joined since the tracker was installed, or the name is misspelled. /kdrtop lists who has one.");
@@ -155,13 +170,7 @@ public final class Kdr implements ArborMod {
         }
         Tally rec = r.get();
         List<Tally> ranked = ranked();
-        int rank = 0;
-        for (int i = 0; i < ranked.size(); i++) {
-            if (ranked.get(i).name().equals(rec.name())) {
-                rank = i + 1;
-                break;
-            }
-        }
+        int rank = id == null ? 0 : rankOf(id);
         String line = rec.name() + " - Kills: " + rec.kills() + ", Deaths: " + rec.deaths() + ", K/D Ratio: " + rec.ratioText()
                 + (rank > 0 ? " (#" + rank + " of " + ranked.size() + ")" : "");
         sender.reply(Text.literal(line).color("gold").hover("Click for the leaderboard").runCommand("/kdrtop"));
@@ -208,7 +217,7 @@ public final class Kdr implements ArborMod {
     }
 
     /** The leaderboard as a server screen: rank, name, kills, deaths, ratio, then the viewer's own row. */
-    private static UiScreen leaderboard(List<Tally> shown, List<Tally> all, Player viewer) {
+    private UiScreen leaderboard(List<Tally> shown, List<Tally> all, Player viewer) {
         List<Node> cells = new ArrayList<>();
         for (String h : List.of("#", "Player", "Kills", "Deaths", "K/D")) {
             cells.add(Ui.label(h));
@@ -219,11 +228,10 @@ public final class Kdr implements ArborMod {
         }
         List<Node> col = new ArrayList<>();
         col.add(Ui.grid(5, cells.toArray(new Node[0])));
-        for (int i = 0; i < all.size(); i++) {
-            if (all.get(i).name().equals(viewer.name()) && i >= shown.size()) {
-                col.add(Ui.label("Your rank (outside the list above):"));
-                col.add(Ui.grid(5, rowCells(i + 1, all.get(i)).toArray(new Node[0])));
-            }
+        int mine = rankOf(viewer.uuid()) - 1;
+        if (mine >= shown.size() && mine < all.size()) {
+            col.add(Ui.label("Your rank (outside the list above):"));
+            col.add(Ui.grid(5, rowCells(mine + 1, all.get(mine)).toArray(new Node[0])));
         }
         col.add(Ui.label(all.size() + (all.size() == 1 ? " player" : " players") + " on record. Ratio is kills per death (kills when there are no deaths)."));
         col.add(Ui.row(Ui.button("refresh", "Refresh"), Ui.button("close", "Close")));
@@ -244,8 +252,12 @@ public final class Kdr implements ArborMod {
         helpLine(sender, "/kdr", "your record (/kdrt is the short form)");
         helpLine(sender, "/kdr <player>", "another player's record, online or not");
         helpLine(sender, "/kdrtop [n]", "the leaderboard (a screen with Arbor, else chat)");
+        helpLine(sender, "/kdrhelp", "this list");
         if (sender.hasPermission("kdr.board", 2)) {
             helpLine(sender, "/kdrboard", "toggle the sidebar top list");
+        }
+        if (sender.hasPermission("kdr.hologram", 2)) {
+            helpLine(sender, "/kdrholo set|remove", "float the top list where you stand, or take it away");
         }
     }
 
@@ -366,7 +378,8 @@ public final class Kdr implements ArborMod {
             return;
         }
         List<String> lines = new ArrayList<>();
-        for (Tally r : ranked().subList(0, Math.min(sidebarSize, ranked().size()))) {
+        List<Tally> top = ranked();
+        for (Tally r : top.subList(0, Math.min(sidebarSize, top.size()))) {
             lines.add((lines.size() + 1) + ". " + r.name() + " " + r.kills() + "/" + r.deaths());
         }
         if (lines.isEmpty()) {
@@ -379,10 +392,25 @@ public final class Kdr implements ArborMod {
     // ---- data
 
     private List<Tally> ranked() {
-        List<Tally> list = new ArrayList<>(all().values());
-        list.sort(Comparator.comparingDouble(Tally::ratio).reversed()
+        return rankedRows().stream().map(Map.Entry::getValue).toList();
+    }
+
+    /** The 1-based place of the player in the ranking, 0 when there is no record. */
+    private int rankOf(UUID id) {
+        List<Map.Entry<UUID, Tally>> rows = rankedRows();
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).getKey().equals(id)) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    private List<Map.Entry<UUID, Tally>> rankedRows() {
+        List<Map.Entry<UUID, Tally>> list = new ArrayList<>(all().entrySet());
+        list.sort(Map.Entry.comparingByValue(Comparator.comparingDouble(Tally::ratio).reversed()
                 .thenComparing(Comparator.comparingInt(Tally::kills).reversed())
-                .thenComparing(Tally::name, String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(Tally::name, String.CASE_INSENSITIVE_ORDER)));
         return list;
     }
 
@@ -402,11 +430,24 @@ public final class Kdr implements ArborMod {
     }
 
     private void put(UUID id, Tally r) {
+        Map<String, String> changes = new LinkedHashMap<>();
+        addChange(changes, id, r);
+        save(changes);
+    }
+
+    /** Adds the change unless a damaged record is stored for the player (kept for a person to repair). */
+    private void addChange(Map<String, String> changes, UUID id, Tally r) {
         if (damaged(id)) {
             log.warn("record of " + id + " is damaged; not replaced, this change was not counted");
             return;
         }
-        data.set(PREFIX + id, r.encode());
+        changes.put(PREFIX + id, r.encode());
+    }
+
+    private void save(Map<String, String> changes) {
+        if (!changes.isEmpty()) {
+            data.setAll(changes);
+        }
     }
 
     private Map<UUID, Tally> all() {
