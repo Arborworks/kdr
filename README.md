@@ -5,9 +5,9 @@ Counts every player's kills and deaths and shows the kill/death ratio. A port of
 [Arbor](https://github.com/Arborworks/arbor), the Minecraft 26.3 mod loader (a `-javaagent`; no game
 files are changed, and removing the mod leaves the world as it was). Built on Arbor's public API only.
 
-![A player's kill counted in the chat: "You now have 1 kills."](docs/media/kdr-kill.png)
+![Early version: a player's kill counted in the chat: "You now have 1 kills."](docs/media/kdr-kill.png)
 
-*Both screenshots are from an early version; today's messages are listed under the commands below.*
+*This screenshot is from an early version; today a kill shows on the action bar (see the newer screens below).*
 
 ## Commands
 
@@ -20,11 +20,14 @@ files are changed, and removing the mod leaves the world as it was). Built on Ar
 | `/kdrholo set` / `/kdrholo remove` | Floats the top list as a hologram where you stand (a vanilla client sees it; it is made of packets, so the world save has nothing of it), updated on every kill and death, kept across restarts. Permission node `kdr.hologram` (default op level 2). | op level 2 |
 | `/kdrboard` | Toggles the sidebar top list for everyone, until the next restart. Permission node `kdr.board` (default op level 2). | op level 2 |
 
-![/kdr in the chat](docs/media/kdr-kdr.png)
+*The next three screenshots are from an early version: `/kdr` now adds the rank, and the sidebar is now titled
+"K/D leaderboard" with ranked lines. The chat list of `/kdrtop` is what a vanilla client still gets.*
 
-![/kdrtop in the chat](docs/media/kdr-kdrtop.png)
+![Early version: /kdr in the chat, without the rank](docs/media/kdr-kdr.png)
 
-![The /kdrboard sidebar with the top list](docs/media/kdr-sidebar.png)
+![Early version: /kdrtop in the chat](docs/media/kdr-kdrtop.png)
+
+![Early version: the /kdrboard sidebar, titled "K/D top"](docs/media/kdr-sidebar.png)
 
 ### Newer screens, from the real client
 
@@ -38,9 +41,10 @@ These were taken with eight example records in the data file (the names Wren, Th
 
 ![The chat line "ArborDev - Kills: 10, Deaths: 4, K/D Ratio: 2.50 (#3 of 8)"](docs/media/kdr-stats-ranked.png)
 
-`/kdrhelp` lists the commands as clickable chat lines:
+`/kdrhelp` lists the commands as clickable chat lines (this screenshot is older: the list now also has `/kdrhelp`
+itself and, for operators, `/kdrholo set|remove`, and the `/kdr` line names `/kdrt`):
 
-![/kdrhelp in the chat: "KDR Tracker: kills, deaths and the K/D ratio" followed by /kdr, /kdr <player>, /kdrtop [n] and /kdrboard with a short description each](docs/media/kdrhelp-chat.png)
+![An older /kdrhelp in the chat: "KDR Tracker: kills, deaths and the K/D ratio" followed by /kdr, /kdr <player>, /kdrtop [n] and /kdrboard with a short description each](docs/media/kdrhelp-chat.png)
 
 A kill shows on the action bar (here a mob kill, with `countMobKills=true`: "Kill | 10 kills, K/D 2.50"; the toast is the game's own advancement):
 
@@ -63,7 +67,9 @@ With `tellPlayers`, a kill shows on the action bar ("Kill: Name | 3 kills, K/D 1
 chat, which the death screen shows ("You died. 2 deaths, K/D 0.50."). The sidebar is "K/D leaderboard", ranked
 lines "1. Name kills/deaths".
 
-![The death message "You now have 1 deaths." on the death screen](docs/media/kdr-death.png)
+![Early version: the death message "You now have 1 deaths." on the death screen](docs/media/kdr-death.png)
+
+*This screenshot is from an early version, with the old death message.*
 
 ## Config
 
@@ -80,7 +86,7 @@ lines "1. Name kills/deaths".
 ## Data
 
 One side file, `arbor-data/kdr/server.properties` (never the world save), one entry per player:
-`p.<uuid>=name|kills|deaths`. Arbor writes it through a temporary file and an atomic rename on every
+`p.<uuid>=name|kills|deaths`, plus one `hologram` entry with the place set by `/kdrholo set`. Arbor writes it through a temporary file and an atomic rename on every
 change, so a crash leaves the old or the new file. A value that does not parse is logged and skipped,
 never overwritten or half-read. Fresh start: the Spigot plugin's data is not imported.
 
@@ -91,9 +97,9 @@ causing entity, so a player's arrow counts as that player's kill. A kill is cred
 present and is not the victim: a player who damages themselves is their own killer, which counts as a death
 only, and `/kill` (no killer) is a death only. Mob deaths come from `onEntityDeath` (players never reach it).
 
-`/kdr <player>` looks the name up in the stored records first, then asks `Server.playerId` (the server's user
-cache, case-insensitive), so a player who is offline, or who changed their name since the record was written,
-is found. The stored data format is unchanged.
+`/kdr <player>` asks `Server.playerId` first (the server's user cache, case-insensitive), then looks the name up
+in the stored records, so a player who is offline, or who changed their name since the record was written,
+is found, and a current name wins over a stale stored one. The stored data format is unchanged.
 
 ## Arbor API gaps (all from this port)
 
@@ -109,20 +115,20 @@ Needs a JDK 25 and a checkout of Arbor 0.8.0 or newer (`requires-arbor=0.8.0`) (
 
 ```sh
 JAVA_HOME=/path/to/jdk-25 ./gradlew jar      # build/libs/kdr.jar
-JAVA_HOME=/path/to/jdk-25 ./check.sh         # build + a real 26.3 server, pass or fail
+JAVA_HOME=/path/to/jdk-25 ./check.sh         # build + unit checks + a real 26.3 server, pass or fail
 ```
 
-`check.sh` runs `scripts/run-kdr-test.sh` on a fresh flat world with two scripted clients: one player
+`check.sh` runs the unit checks (`scripts/unit-test.sh`, no game), then `scripts/run-kdr-test.sh` on a fresh flat world with two scripted clients: one player
 is killed by the other (`damage ... minecraft:player_attack by ...`), respawns and is `/kill`ed (a death
 with no killer), a zombie is killed, a player damages themselves (a death, no kill), then `/kdr`,
-`/kdr <name>`, `/kdrtop` and the sidebar are checked, the server is restarted, one stored name is changed
+`/kdr <name>`, `/kdrtop`, `/kdrhelp`, the sidebar and the hologram are checked, the server is restarted, one stored name is changed
 and `/kdr` finds that offline player through `Server.playerId`, and the counts are read back. Game files are never in this repo
 (`MC_SERVER_JAR`, default `/root/scratch/arbor-dl/jar/server.jar`; the EULA must be accepted in
 `ARBOR_EULA_FILE`). The test server listens on 127.0.0.1 only (`ARBOR_PORT`, default 25650).
 
 ## Not ported yet
 
-Other permission nodes (`kdrt.info`, ...; here only `/kdrboard` needs op, as `kdr.board`), the version info
+Other permission nodes (`kdrt.info`, ...; here only `/kdrboard` and `/kdrholo` need op, as `kdr.board` and `kdr.hologram`), the version info
 page, tab completion of offline names (`/kdr` takes a free word so offline players work), importing the Spigot plugin's data, a per-player sidebar toggle (the per-player sidebar itself exists), reset command, resetting on a schedule.
 
 ## Install

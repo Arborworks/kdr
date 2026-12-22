@@ -8,6 +8,8 @@
   same name, after a rename, could show the wrong rank). `/kdr <name>` asks the server's user cache first, so a new name wins over a stale stored one.
 - Docs: `/kdrhelp` lists itself and `/kdrholo`; the README's `tellPlayers` row matches the real messages, and its old screenshots are marked as old;
   the build note says Arbor 0.8.0.
+- Docs: the README gives the real lookup order of `/kdr <player>` (the server's user cache, then the stored names), names `/kdrholo` among the
+  op commands and the `hologram` entry in the data file, says what `check.sh` runs, and marks every old screenshot as old.
 
 ## 0.2.0 (2026-12-15)
 
